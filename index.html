@@ -2,757 +2,766 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#030304">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="The Living Word — a master archive of scripture themes. Declare the Word aloud, seal your Amen, share and export.">
+    <meta property="og:title" content="The Living Word | Master Archive">
+    <meta property="og:description" content="Declare scripture themes aloud, track your progress and seal your Amen.">
+    <meta property="og:type" content="website">
     <title>The Living Word | Master Archive</title>
-    
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, getDocs, query, orderBy, where, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyBI_Hm3CcapHZaFnuypy43cKveGlunRyK0",
-            authDomain: "written-778d3.firebaseapp.com",
-            projectId: "written-778d3",
-            storageBucket: "written-778d3.firebasestorage.app",
-            messagingSenderId: "378740464793",
-            appId: "1:378740464793:web:72750b4d1e119022ae6c08",
-            measurementId: "G-1EZG3YWKLL"
-        };
-        const app = initializeApp(firebaseConfig);
-        window.fb = { 
-            auth: getAuth(app), db: getFirestore(app), 
-            signInWithEmailAndPassword, signOut, onAuthStateChanged, doc, setDoc, onSnapshot, collection, addDoc, getDocs, query, orderBy, where, deleteDoc, updateDoc 
-        };
-    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
-        
         :root {
-            --gold: #d4af37;
-            --gold-light: #f3e5ab;
-            --dark-bg: #030304;
-            --glass: rgba(18, 18, 22, 0.65);
-            --glass-border: rgba(212, 175, 55, 0.15);
+            --gold: #d4af37; --gold-light: #f3e5ab; --dark-bg: #030304;
+            --glass: rgba(18,18,22,.65); --glass-border: rgba(212,175,55,.15);
+            --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+            --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+            --vs: 1; /* verse text scale, user adjustable */
+            --circle: clamp(108px, 26vw, 160px);
         }
-
-        body { 
-            background: var(--dark-bg); 
-            color: #f4f4f5; 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
-            overflow-x: hidden; 
-            background-image: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.05) 0%, transparent 70%);
+        * { -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+        body {
+            background: var(--dark-bg); color: #f4f4f5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 0%, rgba(212,175,55,.05) 0%, transparent 70%);
+            min-height: 100vh; min-height: 100dvh; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
         }
-
+        :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+        .skip-link { position: absolute; left: -999px; top: 8px; background: var(--gold); color: #000; padding: 6px 12px; z-index: 99999; border-radius: 6px; }
+        .skip-link:focus { left: 8px; }
         .font-sacred { font-family: 'Cinzel', serif; }
         .font-sacred-title { font-family: 'Cinzel Decorative', serif; }
-        
-        .btn-gold { 
-            background: linear-gradient(135deg, #d4af37 0%, #aa820a 100%); 
-            color: #000; 
-            font-weight: 700; 
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
-            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25);
-        }
-        .btn-gold:hover:not(:disabled) { 
-            transform: translateY(-2px); 
-            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.45); 
-            filter: brightness(1.1);
-        }
-        .btn-gold:disabled {
-            background: rgba(255, 255, 255, 0.05);
-            color: #52525b;
-            box-shadow: none;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            cursor: not-allowed;
-        }
+        .top-nav { padding-top: calc(1.1rem + var(--safe-t)); }
 
-        .theme-circle { 
-            width: 150px; height: 150px; 
-            border-radius: 50%; 
-            overflow: hidden; 
-            border: 1px solid var(--glass-border); 
-            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); 
-            background: #08080a; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        .theme-circle:hover { 
-            border-color: var(--gold); 
-            transform: scale(1.05) translateY(-5px); 
-            box-shadow: 0 15px 35px rgba(212, 175, 55, 0.2);
-        }
+        .btn-gold { background: linear-gradient(135deg, #d4af37 0%, #aa820a 100%); color: #000; font-weight: 700; transition: all .4s cubic-bezier(.16,1,.3,1); box-shadow: 0 4px 20px rgba(212,175,55,.25); }
+        .btn-gold:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(212,175,55,.45); filter: brightness(1.1); }
+        .btn-gold:disabled { background: rgba(255,255,255,.05); color: #71717a; box-shadow: none; border: 1px solid rgba(255,255,255,.05); cursor: not-allowed; }
+        .chip { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); transition: all .25s ease; }
+        .chip:hover:not(:disabled) { background: rgba(212,175,55,.12); border-color: rgba(212,175,55,.4); color: #fff; }
+        .chip:disabled { opacity: .35; cursor: not-allowed; }
+        .chip.on { background: rgba(212,175,55,.18); border-color: var(--gold); color: var(--gold-light); }
+        .input-dark { background: rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.1); color: #fff; outline: none; transition: border-color .2s; }
+        .input-dark:focus { border-color: var(--gold); }
+        select.input-dark option { background: #111; color: #fff; }
 
-        /* Modern Scripture Display Styling */
-        .scripture-display-card {
-            background: var(--glass);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid var(--glass-border);
-            border-radius: 2.5rem;
-            padding: 3rem 2rem;
-            position: relative;
-            width: 100%;
-            max-width: 900px;
-            margin: 0 auto;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-        }
+        .grid-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 40vw, 190px), 1fr)); gap: clamp(1.5rem, 4vw, 3.5rem) 1rem; justify-items: center; }
+        .theme-circle { width: var(--circle); height: var(--circle); border-radius: 50%; overflow: hidden; border: 1px solid var(--glass-border); transition: all .5s cubic-bezier(.16,1,.3,1); background: #08080a; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+        .theme-circle img { width: 100%; height: 100%; object-fit: cover; }
+        .theme-card:focus-visible .theme-circle { border-color: var(--gold); transform: scale(1.05); }
+        @media (hover: hover) { .theme-circle:hover { border-color: var(--gold); transform: scale(1.05) translateY(-5px); box-shadow: 0 15px 35px rgba(212,175,55,.2); } }
+        .skeleton { background: linear-gradient(90deg, #111 25%, #1b1b1f 37%, #111 63%); background-size: 400% 100%; animation: shimmer 1.4s infinite; }
+        @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 
-        /* Responsive Text Formatting */
-        .verse-text {
-            font-family: 'Cinzel', serif;
-            font-size: 1.5rem;
-            line-height: 1.8;
-            font-weight: 600;
-            color: #f4f4f5;
-            letter-spacing: 0.01em;
-            transition: all 0.5s ease;
-            max-height: 50vh;
-            overflow-y: auto;
-            padding-right: 0.5rem;
-        }
-        
-        @media (min-width: 640px) {
-            .verse-text { font-size: 1.85rem; line-height: 1.8; }
-            .scripture-display-card { padding: 4rem 3.5rem; }
-        }
-        @media (min-width: 1024px) {
-            .verse-text { font-size: 2.25rem; line-height: 1.8; }
-        }
+        .scripture-display-card { background: var(--glass); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--glass-border); border-radius: clamp(1.5rem, 5vw, 2.5rem); padding: clamp(1.5rem, 5vw, 4rem) clamp(1.2rem, 5vw, 3.5rem); width: 100%; max-width: 900px; margin: 0 auto; box-shadow: 0 20px 50px rgba(0,0,0,.6); container-type: inline-size; }
+        .verse-text { font-family: 'Cinzel', serif; font-size: calc(var(--vs) * clamp(1.15rem, 3.6cqi + .35rem, 2.3rem)); line-height: 1.75; font-weight: 600; color: #f4f4f5; letter-spacing: .01em; max-height: 52vh; max-height: 52dvh; overflow-y: auto; padding-right: .5rem; overscroll-behavior: contain; scrollbar-width: thin; }
+        .word-unit { transition: color .3s ease, text-shadow .3s ease; display: inline-block; margin: 0 .18em; border-radius: 4px; }
+        .word-unit.manifested { color: var(--gold); text-shadow: 0 0 12px rgba(212,175,55,.5); font-weight: 700; }
+        .manual .word-unit { cursor: pointer; border-bottom: 1px dotted rgba(212,175,55,.4); }
+        .verse-reference { font-family: 'Cinzel Decorative', serif; color: var(--gold-light); font-size: clamp(.7rem, 2vw, .9rem); letter-spacing: .3em; text-transform: uppercase; margin-top: 2rem; opacity: .9; }
+        .verse-float { animation: fadeInUp .6s cubic-bezier(.16,1,.3,1); }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: none; } }
+        .progress-bar-container { height: 6px; background: rgba(255,255,255,.06); border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,.05); }
+        .pulse-next { animation: pulseNext 1.4s ease-in-out 3; }
+        @keyframes pulseNext { 50% { box-shadow: 0 0 0 6px rgba(212,175,55,.35); border-color: var(--gold); } }
+        .mic-dot { width: 8px; height: 8px; background: var(--gold); border-radius: 50%; animation: ping 1.4s cubic-bezier(0,0,.2,1) infinite; }
+        .mic-off .mic-dot { animation: none; background: #71717a; }
+        @keyframes ping { 75%, 100% { transform: scale(1.8); opacity: .2; } }
 
-        .word-unit {
-            transition: color 0.3s ease, text-shadow 0.3s ease;
-            display: inline-block;
-            margin: 0 0.2em;
-        }
-        .word-unit.manifested {
-            color: var(--gold);
-            text-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
-            font-weight: 700;
-        }
-
-        .verse-reference {
-            font-family: 'Cinzel Decorative', serif;
-            color: var(--gold-light);
-            font-size: 0.85rem;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            margin-top: 2.5rem;
-            opacity: 0.9;
-        }
-
-        .verse-float { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(15px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .progress-bar-container {
-            height: 6px;
-            background: rgba(255,255,255,0.06);
-            border-radius: 999px;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .nav-btn {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.08);
-            transition: all 0.3s ease;
-        }
-        .nav-btn:hover:not(:disabled) {
-            background: rgba(212, 175, 55, 0.1);
-            border-color: rgba(212, 175, 55, 0.4);
-            color: #fff;
-            transform: translateY(-2px);
-        }
-        .nav-btn:disabled {
-            opacity: 0.3;
-            cursor: not-allowed;
-        }
-
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.3); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(212,175,55,.3); border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+        #toastBox { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--safe-b)); z-index: 9000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 440px); }
+        .toast-msg { background: #111; color: #fff; border: 1px solid var(--gold); padding: 10px 18px; border-radius: 999px; font-size: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.6); animation: fadeInUp .3s ease; text-align: center; }
+        .toast-msg.err { border-color: #ef4444; }
+        #offlineBar { display: none; } body.offline #offlineBar { display: block; }
+        .menu-pop { position: absolute; right: 0; top: calc(100% + 6px); background: #0d0d10; border: 1px solid var(--glass-border); border-radius: 16px; padding: 6px; min-width: 210px; z-index: 60; box-shadow: 0 16px 40px rgba(0,0,0,.7); }
+        .menu-pop button, .menu-pop a { display: block; width: 100%; text-align: left; padding: 9px 12px; font-size: 11px; border-radius: 10px; color: #ddd; }
+        .menu-pop button:hover, .menu-pop a:hover { background: rgba(212,175,55,.14); color: #fff; }
+        body.fs-active nav.top-nav { display: none; }
+
+        /* ===== Export / print document ===== */
+        #printRoot { display: none; }
+        #pdfStage { position: fixed; left: -12000px; top: 0; }
+        .doc-root { width: var(--cw, 186mm); background: #fff; color: #1a1a1a; font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
+        .doc-root * { box-sizing: border-box; }
+        .doc-cover { min-height: var(--ch, 270mm); border: 12px solid #d4af37; padding: 14mm 10mm; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; page-break-after: always; break-after: page; }
+        .doc-brand { font-family: 'Cinzel', serif; color: #aa820a; letter-spacing: 6px; border-bottom: 2px solid #d4af37; padding-bottom: 5px; margin-bottom: 10mm; font-size: 18px; font-weight: 700; }
+        .doc-circle { width: 70mm; height: 70mm; border-radius: 50%; overflow: hidden; border: 4px double #d4af37; }
+        .doc-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .doc-cover h1 { font-family: 'Cinzel', serif; font-size: 26pt; margin: 10mm 0 2mm; text-transform: uppercase; overflow-wrap: anywhere; }
+        .doc-cover p { color: #666; font-size: 10pt; letter-spacing: 1px; margin: 2mm 0; }
+        .doc-sec { padding: 2mm 6mm 2mm 8mm; border-left: 3px solid #d4af37; margin-bottom: 6mm; }
+        .doc-sec h2 { font-family: 'Cinzel', serif; color: #aa820a; font-size: 16pt; margin: 0 0 5mm; }
+        .doc-verse { margin-bottom: 7mm; page-break-inside: avoid; break-inside: avoid; }
+        .doc-verse .t { font-family: 'Cinzel', serif; font-size: 13pt; line-height: 1.7; font-weight: 600; }
+        .doc-verse .r { font-size: 9pt; letter-spacing: 3px; color: #aa820a; text-transform: uppercase; margin-top: 2mm; font-weight: 700; }
+        .doc-foot { font-size: 8pt; color: #888; text-align: center; margin-top: 6mm; }
+        .doc-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+        .doc-table th { background: #d4af37; color: #000; text-align: left; padding: 6px; }
+        .doc-table td { border-bottom: 1px solid #ddd; padding: 6px; vertical-align: top; }
+        .doc-table tr { page-break-inside: avoid; }
+        @media print {
+            body > *:not(#printRoot) { display: none !important; }
+            body { background: #fff !important; color: #000; padding: 0; }
+            #printRoot { display: block !important; }
+            .doc-root { width: 100%; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+        @media (max-height: 520px) and (orientation: landscape) { .verse-text { max-height: 40vh; } }
     </style>
 </head>
 <body>
+<a class="skip-link" href="#grid-container">Skip to library</a>
+<div id="offlineBar" class="bg-amber-900/80 text-amber-200 text-center text-[11px] py-1" role="status">You are offline — cached themes still work. Amens will sync when you reconnect.</div>
 
-    <nav class="p-5 bg-black/80 backdrop-blur-md border-b border-white/5 flex justify-between items-center sticky top-0 z-50">
-        <h1 class="font-sacred text-[#d4af37] tracking-[0.3em] text-[10px] md:text-xs cursor-pointer hover:opacity-80 transition-opacity" onclick="location.reload()">THE LIVING WORD</h1>
-        <div class="flex items-center gap-6">
-            <input type="text" id="user-search" oninput="filterThemes()" placeholder="Search Archive..." class="bg-white/5 border border-white/10 rounded-full px-5 py-2 text-[10px] outline-none focus:border-[#d4af37] w-32 md:w-56 transition-all">
-            <button id="adm-nav-btn" onclick="showPage('login')" class="text-[9px] font-semibold uppercase border border-[#d4af37]/30 text-[#d4af37] px-5 py-2 rounded-full hover:bg-[#d4af37] hover:text-black transition-all">Admin Access</button>
+<nav class="top-nav px-4 md:px-5 pb-4 bg-black/80 backdrop-blur-md border-b border-white/5 flex justify-between items-center gap-3 sticky top-0 z-50">
+    <h1 class="font-sacred text-[#d4af37] tracking-[0.3em] text-[10px] md:text-xs cursor-pointer hover:opacity-80 transition-opacity whitespace-nowrap" data-act="home" role="link" tabindex="0">THE LIVING WORD</h1>
+    <div class="flex items-center gap-3 md:gap-6 min-w-0">
+        <input type="search" id="user-search" placeholder="Search Archive..." aria-label="Search archive" autocomplete="off" class="bg-white/5 border border-white/10 rounded-full px-4 md:px-5 py-2 text-[11px] outline-none focus:border-[#d4af37] w-28 sm:w-40 md:w-56 transition-all min-w-0">
+        <button id="adm-nav-btn" data-act="toggleAdmin" class="text-[9px] font-semibold uppercase border border-[#d4af37]/30 text-[#d4af37] px-4 md:px-5 py-2 rounded-full hover:bg-[#d4af37] hover:text-black transition-all whitespace-nowrap">Admin Access</button>
+    </div>
+</nav>
+
+<!-- ============ USER ============ -->
+<section id="page-user" class="min-h-screen py-10 md:py-16 px-4 md:px-6">
+    <div id="library">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-8 text-[10px] uppercase tracking-widest text-zinc-500">
+            <span id="lib-count" aria-live="polite"></span>
+            <label class="flex items-center gap-2">Sort
+                <select id="sort-select" class="input-dark rounded-full px-3 py-1.5 text-[10px]" aria-label="Sort themes">
+                    <option value="new">Newest</option><option value="az">A–Z</option><option value="verses">Most scriptures</option>
+                </select></label>
         </div>
-    </nav>
+        <div id="grid-container" class="grid-themes max-w-7xl mx-auto"></div>
+    </div>
 
-    <section id="page-user" class="min-h-screen py-16 px-4 md:px-6">
-        <div id="grid-container" class="max-w-7xl mx-auto flex flex-wrap justify-center gap-10 md:gap-14"></div>
-
-        <div id="meditation-zone" class="hidden flex flex-col items-center max-w-4xl mx-auto">
-            <div class="w-full flex justify-between items-center mb-10">
-                <button onclick="exitMeditation()" class="text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em] hover:text-white transition-colors flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/5">
-                    <span class="text-sm">←</span> Library
-                </button>
-                <div id="mic-status" class="text-[10px] text-[#d4af37] font-bold uppercase tracking-[0.2em] flex items-center gap-2 bg-[#d4af37]/10 px-4 py-2 rounded-full border border-[#d4af37]/20">
-                    <div class="w-2 h-2 bg-[#d4af37] rounded-full animate-ping"></div>
-                    Engine Listening
+    <div id="meditation-zone" class="hidden flex flex-col items-center max-w-4xl mx-auto">
+        <div class="w-full flex flex-wrap justify-between items-center gap-3 mb-8">
+            <button data-act="exit" class="chip text-[10px] text-zinc-300 font-bold uppercase tracking-[0.2em] flex items-center gap-2 px-4 py-2 rounded-full"><span class="text-sm">←</span> Library</button>
+            <div class="flex items-center gap-2">
+                <div id="mic-status" class="text-[10px] text-[#d4af37] font-bold uppercase tracking-[0.2em] flex items-center gap-2 bg-[#d4af37]/10 px-4 py-2 rounded-full border border-[#d4af37]/20" role="status">
+                    <div class="mic-dot"></div><span id="mic-label">Engine Listening</span>
                 </div>
-            </div>
-            
-            <div class="w-full mb-10">
-                <div class="flex justify-between items-end text-[11px] uppercase font-bold tracking-widest mb-3 text-zinc-400">
-                    <span class="text-white flex items-center gap-2">
-                        Scripture <span id="verse-count" class="text-[#d4af37] text-sm">1</span> 
-                        <span class="opacity-30">/</span> 
-                        <span id="total-verses" class="text-zinc-500">1</span>
-                    </span>
-                    <div class="text-right">
-                        <span id="current-verse-manifest" class="text-[#d4af37] font-bold">0% Verse</span>
-                        <span class="text-zinc-600 mx-1">•</span>
-                        <span id="theme-total-manifest" class="text-zinc-400">0% Theme Total</span>
+                <div class="relative">
+                    <button class="chip px-3 py-2 rounded-full text-[11px]" data-act="menu" data-menu="share-menu" aria-haspopup="true" aria-label="Share and export menu">⋯ Share</button>
+                    <div id="share-menu" class="menu-pop hidden" role="menu">
+                        <button data-act="shareTheme">↗ Share this theme</button>
+                        <button data-act="copyThemeLink">🔗 Copy theme link</button>
+                        <button data-act="shareVerse">💬 Share current verse</button>
+                        <button data-act="copyVerse">📋 Copy current verse</button>
+                        <button data-act="verseCard">🖼 Verse card (PNG)</button>
+                        <button data-act="pdfTheme">📄 Download theme PDF</button>
+                        <button data-act="printTheme">🖨 Print theme</button>
+                        <button data-act="txtTheme">⬇ Download as text</button>
                     </div>
                 </div>
-                <div class="progress-bar-container">
-                    <div id="verse-prog-bar" class="h-full bg-gradient-to-r from-[#aa820a] to-[#d4af37] w-0 transition-all duration-300 ease-out"></div>
-                </div>
-            </div>
-
-            <div class="scripture-display-card text-center">
-                <div id="active-verse-text" class="verse-text verse-float"></div>
-                <div id="active-verse-ref" class="verse-reference"></div>
-            </div>
-
-            <!-- Navigation and Seal Controls -->
-            <div class="w-full max-w-2xl flex flex-col md:flex-row justify-between items-center gap-6 mt-12">
-                <div class="flex gap-4 w-full md:w-auto justify-between">
-                    <button id="btn-prev" onclick="prevVerse()" class="nav-btn px-6 py-3.5 rounded-full text-zinc-300 uppercase text-[10px] font-bold tracking-[0.2em] flex items-center gap-2">
-                        <span>←</span> Prev
-                    </button>
-                    <button id="btn-next" onclick="nextVerse()" class="nav-btn px-6 py-3.5 rounded-full text-zinc-300 uppercase text-[10px] font-bold tracking-[0.2em] flex items-center gap-2">
-                        Next <span>→</span>
-                    </button>
-                </div>
-
-                <button id="btn-amen" disabled onclick="openAmenModal()" class="w-full md:w-auto px-12 py-4 rounded-full btn-gold text-black font-bold uppercase tracking-[0.3em] text-xs transition-all">
-                    Seal Amen
-                </button>
-            </div>
-        </div>
-    </section>
-
-    <section id="page-login" class="hidden min-h-[80vh] flex items-center justify-center p-4">
-        <div class="bg-zinc-900/40 p-10 md:p-12 rounded-[2.5rem] border border-white/10 w-full max-w-md text-center backdrop-blur-xl shadow-2xl">
-            <h2 class="font-sacred text-[#d4af37] text-2xl mb-2 uppercase tracking-[0.3em]">Sanctuary</h2>
-            <p class="text-[10px] text-zinc-500 uppercase tracking-widest mb-8">Admin Authentication</p>
-            <input type="email" id="adm-email" placeholder="Credential Email" class="w-full bg-black/60 border border-white/10 p-4 rounded-2xl mb-4 outline-none focus:border-[#d4af37] text-xs transition-all text-white">
-            <input type="password" id="adm-pass" placeholder="Security Token" class="w-full bg-black/60 border border-white/10 p-4 rounded-2xl mb-8 outline-none focus:border-[#d4af37] text-xs transition-all text-white">
-            <button onclick="handleLogin()" class="w-full btn-gold py-4 rounded-2xl text-[10px] uppercase tracking-widest">Authorize</button>
-        </div>
-    </section>
-
-    <section id="page-admin" class="hidden p-6 lg:p-16">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-8 border-b border-white/5 pb-8">
-            <div>
-                <h2 class="font-sacred text-[#d4af37] text-3xl tracking-tight">WORD ARCHITECT</h2>
-                <p class="text-[10px] text-zinc-500 uppercase mt-2 font-bold tracking-[0.3em]">Theme & Record Intelligence</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-4">
-                <div class="flex items-center gap-3">
-                    <select id="export-theme" class="bg-black border border-white/10 text-[10px] px-4 py-3 rounded-xl outline-none focus:border-[#d4af37] text-white">
-                        <option value="">Select Theme</option>
-                    </select>
-                    <input type="date" id="export-date" class="bg-black border border-white/10 text-[10px] px-4 py-3 rounded-xl outline-none focus:border-[#d4af37] text-white">
-                </div>
-                <button onclick="exportThemeDaily()" class="text-[9px] bg-white/5 hover:bg-white/10 text-white px-6 py-3.5 rounded-full border border-white/10 font-bold uppercase transition-all">Export Report</button>
-                <button onclick="handleLogout()" class="text-[9px] text-red-500 font-bold uppercase tracking-widest border border-red-500/20 px-6 py-3.5 rounded-full hover:bg-red-500/10 transition-all">Exit</button>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
-            <div class="lg:col-span-5 bg-zinc-950/60 p-8 md:p-10 rounded-[3rem] border border-white/5 space-y-6 backdrop-blur-md">
-                <input type="hidden" id="edit-id">
-                <div>
-                    <label class="text-[10px] font-bold uppercase text-zinc-400 mb-2 block tracking-widest">Theme Identity</label>
-                    <input type="text" id="in-theme" placeholder="Enter Theme Title" class="w-full bg-black/80 border border-white/10 p-4 rounded-2xl outline-none focus:border-[#d4af37] text-sm transition-all text-white">
-                </div>
-                
-                <div>
-                    <label class="text-[10px] font-bold uppercase text-zinc-400 mb-2 block tracking-widest">Visual Cover</label>
-                    <div class="p-6 border border-dashed border-white/10 rounded-2xl bg-black/40 text-center hover:border-[#d4af37]/50 transition-all">
-                        <input type="file" id="in-file" accept="image/*" class="text-[10px] text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[9px] file:bg-zinc-800 file:text-white file:font-bold">
-                    </div>
-                </div>
+        <div id="manual-note" class="hidden w-full text-center text-[11px] text-amber-300/90 bg-amber-900/20 border border-amber-500/20 rounded-2xl px-4 py-3 mb-6"></div>
 
-                <div id="verse-inputs" class="space-y-4 max-h-[400px] overflow-y-auto pr-2"></div>
-
-                <div class="flex gap-4 pt-4">
-                    <button onclick="addVerseField()" class="flex-1 py-4 bg-white/5 border border-white/10 rounded-2xl text-[9px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all text-white">Add Verse</button>
-                    <button onclick="saveTheme()" class="flex-1 btn-gold py-4 rounded-2xl uppercase text-[10px] tracking-widest">Manifest</button>
-                </div>
+        <div class="w-full mb-8">
+            <div class="flex flex-wrap justify-between items-end gap-2 text-[11px] uppercase font-bold tracking-widest mb-3 text-zinc-400">
+                <span class="text-white flex items-center gap-2">Scripture <span id="verse-count" class="text-[#d4af37] text-sm">1</span><span class="opacity-30">/</span><span id="total-verses" class="text-zinc-500">1</span></span>
+                <div class="text-right"><span id="current-verse-manifest" class="text-[#d4af37]">0% Verse</span><span class="text-zinc-600 mx-1">•</span><span id="theme-total-manifest" class="text-zinc-400">0% Theme Total</span></div>
             </div>
-
-            <div class="lg:col-span-7 space-y-8">
-                <div class="bg-zinc-950/60 p-8 md:p-10 rounded-[3rem] border border-white/5 backdrop-blur-md">
-                    <h3 class="text-[10px] font-bold uppercase text-zinc-400 mb-6 tracking-[0.3em]">System Engagement</h3>
-                    <canvas id="leadsChart" height="180"></canvas>
-                </div>
-                
-                <div id="admin-theme-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div class="progress-bar-container" role="progressbar" aria-label="Verse progress" aria-valuemin="0" aria-valuemax="100" id="verse-prog-wrap" aria-valuenow="0">
+                <div id="verse-prog-bar" class="h-full bg-gradient-to-r from-[#aa820a] to-[#d4af37] w-0 transition-all duration-300 ease-out"></div>
             </div>
+            <div class="progress-bar-container mt-2" style="height:3px" aria-hidden="true"><div id="theme-prog-bar" class="h-full bg-white/40 w-0 transition-all duration-300"></div></div>
         </div>
-    </section>
 
-    <div id="modal-amen" class="fixed inset-0 bg-black/90 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-xl">
-        <div class="bg-zinc-950 p-8 md:p-12 rounded-[3rem] w-full max-w-md text-center border border-white/10 shadow-2xl relative">
-            <h3 class="font-sacred text-[#d4af37] text-2xl mb-2 tracking-widest">SEAL THE WORD</h3>
-            <p class="text-[10px] text-zinc-400 uppercase tracking-widest mb-8 font-medium">Record your affirmation</p>
-            <input type="text" id="reg-name" placeholder="Full Name" class="w-full bg-black border border-white/10 p-4 rounded-2xl mb-4 outline-none text-sm transition-all focus:border-[#d4af37] text-white">
-            <input type="tel" id="reg-phone" placeholder="Phone Number" class="w-full bg-black border border-white/10 p-4 rounded-2xl mb-8 outline-none text-sm transition-all focus:border-[#d4af37] text-white">
-            <button onclick="submitAmen()" class="w-full btn-gold py-4 rounded-2xl text-xs uppercase tracking-[0.3em]">Confirm Amen</button>
-            <button onclick="document.getElementById('modal-amen').classList.add('hidden')" class="mt-6 text-[9px] text-zinc-500 font-bold uppercase tracking-widest hover:text-white transition-colors">Cancel</button>
+        <div class="scripture-display-card text-center" id="verse-card">
+            <div id="active-verse-text" class="verse-text verse-float" aria-live="off"></div>
+            <div id="active-verse-ref" class="verse-reference"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2 mt-6 text-[10px] font-bold uppercase tracking-widest text-zinc-300">
+            <button class="chip px-4 py-2 rounded-full" data-act="textDown" aria-label="Smaller text">A−</button>
+            <button class="chip px-4 py-2 rounded-full" data-act="textUp" aria-label="Larger text">A+</button>
+            <button class="chip px-4 py-2 rounded-full" data-act="fullscreen" id="btn-fs">⛶ Focus</button>
+            <button class="chip px-4 py-2 rounded-full on" data-act="micToggle" id="btn-mic" aria-pressed="true">🎙 Mic On</button>
+            <select id="lang-select" class="chip px-3 py-2 rounded-full bg-transparent" aria-label="Speech language">
+                <option value="en-US">EN (US)</option><option value="en-GB">EN (UK)</option><option value="en-KE">EN (Kenya)</option><option value="sw-KE">Kiswahili</option>
+            </select>
+            <button class="chip px-4 py-2 rounded-full" data-act="resetProgress">↺ Reset</button>
+        </div>
+
+        <div class="w-full max-w-2xl flex flex-col md:flex-row justify-between items-center gap-5 mt-10">
+            <div class="flex gap-4 w-full md:w-auto justify-between">
+                <button id="btn-prev" data-act="prev" class="chip px-6 py-3.5 rounded-full text-zinc-300 uppercase text-[10px] font-bold tracking-[0.2em] flex items-center gap-2"><span>←</span> Prev</button>
+                <button id="btn-next" data-act="next" class="chip px-6 py-3.5 rounded-full text-zinc-300 uppercase text-[10px] font-bold tracking-[0.2em] flex items-center gap-2">Next <span>→</span></button>
+            </div>
+            <button id="btn-amen" disabled data-act="amenOpen" class="w-full md:w-auto px-12 py-4 rounded-full btn-gold font-bold uppercase tracking-[0.3em] text-xs">Seal Amen</button>
+        </div>
+    </div>
+</section>
+
+<!-- ============ LOGIN ============ -->
+<section id="page-login" class="hidden min-h-[80vh] flex items-center justify-center p-4">
+    <form id="login-form" class="bg-zinc-900/40 p-8 md:p-12 rounded-[2.5rem] border border-white/10 w-full max-w-md text-center backdrop-blur-xl shadow-2xl">
+        <h2 class="font-sacred text-[#d4af37] text-2xl mb-2 uppercase tracking-[0.3em]">Sanctuary</h2>
+        <p class="text-[10px] text-zinc-500 uppercase tracking-widest mb-8">Admin Authentication</p>
+        <input type="email" id="adm-email" placeholder="Credential Email" autocomplete="username" required class="w-full input-dark p-4 rounded-2xl mb-4 text-xs">
+        <div class="relative mb-3"><input type="password" id="adm-pass" placeholder="Security Token" autocomplete="current-password" required class="w-full input-dark p-4 rounded-2xl text-xs pr-14">
+            <button type="button" data-act="showPass" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm px-2" aria-label="Show password">👁</button></div>
+        <div id="login-err" class="text-red-400 text-[11px] min-h-[1.2em] mb-4" role="alert"></div>
+        <button type="submit" id="login-btn" class="w-full btn-gold py-4 rounded-2xl text-[10px] uppercase tracking-widest">Authorize</button>
+        <button type="button" data-act="home" class="mt-5 text-[9px] text-zinc-500 uppercase tracking-widest hover:text-white">← Back to library</button>
+    </form>
+</section>
+
+<!-- ============ ADMIN ============ -->
+<section id="page-admin" class="hidden p-4 sm:p-6 lg:p-16">
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-10 gap-6 border-b border-white/5 pb-8">
+        <div>
+            <h2 class="font-sacred text-[#d4af37] text-2xl md:text-3xl tracking-tight">WORD ARCHITECT</h2>
+            <p class="text-[10px] text-zinc-500 uppercase mt-2 font-bold tracking-[0.3em]">Theme & Record Intelligence</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <select id="export-theme" class="input-dark text-[11px] px-4 py-3 rounded-xl" aria-label="Theme for export"><option value="">Select Theme</option></select>
+            <input type="date" id="export-date" class="input-dark text-[11px] px-4 py-3 rounded-xl" aria-label="Date for export">
+            <div class="relative">
+                <button data-act="menu" data-menu="export-menu" class="chip text-[9px] text-white px-6 py-3.5 rounded-full font-bold uppercase" aria-haspopup="true">Export Report ▾</button>
+                <div id="export-menu" class="menu-pop hidden">
+                    <button data-act="exportCSV">⬇ CSV (.csv)</button>
+                    <button data-act="exportXLSX">⬇ Excel (.xlsx)</button>
+                    <button data-act="exportLeadsPDF">📄 PDF report</button>
+                    <button data-act="printLeads">🖨 Print report</button>
+                    <button data-act="copyLeads">📋 Copy phone numbers</button>
+                    <hr class="border-white/10 my-1">
+                    <button data-act="exportThemes">⬇ Backup all themes (JSON)</button>
+                    <label class="block w-full text-left px-3 py-2 text-[11px] rounded-lg text-zinc-300 hover:bg-[#d4af37]/15 cursor-pointer">⬆ Import themes (JSON)<input type="file" id="import-file" accept="application/json" hidden></label>
+                    <hr class="border-white/10 my-1">
+                    <div class="px-3 py-2 text-[10px] text-zinc-400">Paper
+                        <select id="paper-select" class="input-dark rounded-lg px-2 py-1 ml-2 text-[10px]"><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
+                </div>
+            </div>
+            <button data-act="logout" class="text-[9px] text-red-500 font-bold uppercase tracking-widest border border-red-500/20 px-6 py-3.5 rounded-full hover:bg-red-500/10 transition-all">Exit</button>
         </div>
     </div>
 
-    <script>
-        let currentVerseIndex = 0;
-        let activeVerses = [];
-        let allThemes = [];
-        let recognition;
-        let isMeditationActive = false;
-        let currentThemeName = "";
-        
-        // Advanced tracking structure per verse: { totalWords, spokenMap: [], percentage: 0, fullyManifested: false }
-        let versesState = [];
-
-        async function handleLogin() {
-            const e = document.getElementById('adm-email').value;
-            const p = document.getElementById('adm-pass').value;
-            try { await fb.signInWithEmailAndPassword(fb.auth, e, p); showPage('admin'); } catch(err) { alert("Access Denied"); }
-        }
-        function handleLogout() { fb.signOut(fb.auth).then(() => location.reload()); }
-        
-        function showPage(id) {
-            ['page-user', 'page-admin', 'page-login'].forEach(p => document.getElementById(p).classList.add('hidden'));
-            document.getElementById('page-' + id).classList.remove('hidden');
-            if(id === 'user') exitMeditation();
-        }
-
-        function initLibrary() {
-            fb.onSnapshot(fb.query(fb.collection(fb.db, "themes"), fb.orderBy("timestamp", "desc")), (snap) => {
-                allThemes = snap.docs.map(d => ({id: d.id, ...d.data()}));
-                renderGrid(allThemes);
-                renderAdminList(allThemes);
-                populateExportOptions();
-            });
-            initAnalytics();
-        }
-
-        function renderGrid(themes) {
-            const grid = document.getElementById('grid-container');
-            grid.innerHTML = themes.map(t => `
-                <div onclick="openMeditation('${t.id}')" class="flex flex-col items-center gap-5 cursor-pointer group">
-                    <div class="theme-circle">
-                        <img src="${t.image || 'https://via.placeholder.com/150/050505/d4af37?text=The+Word'}" class="w-full h-full object-cover opacity-40 group-hover:opacity-100 transition duration-500">
-                    </div>
-                    <h3 class="font-sacred text-[11px] tracking-[0.3em] uppercase text-zinc-400 group-hover:text-[#d4af37] transition-all text-center max-w-[160px]">${t.theme}</h3>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        <div class="lg:col-span-5 bg-zinc-950/60 p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] border border-white/5 space-y-6 backdrop-blur-md h-fit">
+            <input type="hidden" id="edit-id">
+            <div id="edit-banner" class="hidden text-[10px] uppercase tracking-widest text-[#d4af37] flex justify-between items-center"><span id="edit-banner-text"></span><button data-act="cancelEdit" class="underline">Cancel edit</button></div>
+            <div>
+                <label for="in-theme" class="text-[10px] font-bold uppercase text-zinc-400 mb-2 block tracking-widest">Theme Identity</label>
+                <input type="text" id="in-theme" placeholder="Enter Theme Title" maxlength="120" class="w-full input-dark p-4 rounded-2xl text-sm">
+            </div>
+            <div>
+                <label for="in-file" class="text-[10px] font-bold uppercase text-zinc-400 mb-2 block tracking-widest">Visual Cover</label>
+                <div class="p-5 border border-dashed border-white/10 rounded-2xl bg-black/40 text-center hover:border-[#d4af37]/50 transition-all">
+                    <input type="file" id="in-file" accept="image/*" class="text-[10px] text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[9px] file:bg-zinc-800 file:text-white file:font-bold max-w-full">
+                    <img id="cover-preview" alt="Cover preview" class="hidden mx-auto mt-4 w-24 h-24 rounded-full object-cover border border-[#d4af37]/40">
                 </div>
-            `).join('');
-        }
+            </div>
+            <div id="verse-inputs" class="space-y-4 max-h-[420px] overflow-y-auto pr-2"></div>
+            <div class="flex gap-4 pt-2">
+                <button data-act="addVerse" class="flex-1 py-4 chip rounded-2xl text-[9px] font-bold uppercase tracking-widest text-white">Add Verse</button>
+                <button id="save-btn" data-act="saveTheme" class="flex-1 btn-gold py-4 rounded-2xl uppercase text-[10px] tracking-widest">Manifest</button>
+            </div>
+        </div>
 
-        async function openMeditation(id) {
-            const target = allThemes.find(t => t.id === id);
-            activeVerses = target.verses;
-            currentThemeName = target.theme;
-            currentVerseIndex = 0;
-            
-            // Initialize exact structure for tracking each verse
-            versesState = activeVerses.map(v => {
-                const words = v.text.replace(/[\r\n]+/g, ' ').trim().split(/\s+/);
-                return {
-                    words: words,
-                    cleanWords: words.map(w => w.toLowerCase().replace(/[^a-z0-0]/g, '')),
-                    spokenMap: new Array(words.length).fill(false),
-                    percentage: 0,
-                    fullyManifested: false
-                };
-            });
-            
-            document.getElementById('grid-container').classList.add('hidden');
-            document.getElementById('meditation-zone').classList.remove('hidden');
-            document.getElementById('total-verses').innerText = activeVerses.length;
-            
-            isMeditationActive = true;
-            updateSealButtonState();
-            loadVerse(0);
-            startVoiceEngine();
-        }
-
-        function loadVerse(index) {
-            currentVerseIndex = index;
-            const vState = versesState[index];
-            const display = document.getElementById('active-verse-text');
-            const refDisp = document.getElementById('active-verse-ref');
-            
-            display.classList.remove('verse-float');
-            void display.offsetWidth; 
-            display.classList.add('verse-float');
-
-            // Render interactive styled words
-            display.innerHTML = vState.words.map((word, wIdx) => {
-                const isSpoken = vState.spokenMap[wIdx];
-                return `<span id="word-${index}-${wIdx}" class="word-unit ${isSpoken ? 'manifested' : ''}">${word}</span>`;
-            }).join(' ');
-
-            refDisp.innerText = activeVerses[index].ref;
-            document.getElementById('verse-count').innerText = index + 1;
-
-            // Nav buttons update
-            document.getElementById('btn-prev').disabled = index === 0;
-            document.getElementById('btn-next').disabled = index === activeVerses.length - 1;
-
-            updateUIProgress();
-        }
-
-        function updateUIProgress() {
-            const vState = versesState[currentVerseIndex];
-            
-            // Calculate Current Verse Manifest %
-            document.getElementById('verse-prog-bar').style.width = vState.percentage + "%";
-            document.getElementById('current-verse-manifest').innerText = vState.percentage + "% Verse";
-
-            // Calculate Theme Overall Manifest %
-            const totalThemeWords = versesState.reduce((acc, v) => acc + v.cleanWords.length, 0);
-            const totalSpokenThemeWords = versesState.reduce((acc, v) => acc + v.spokenMap.filter(Boolean).length, 0);
-            const themeTotalPercent = totalThemeWords > 0 ? Math.round((totalSpokenThemeWords / totalThemeWords) * 100) : 0;
-            
-            document.getElementById('theme-total-manifest').innerText = themeTotalPercent + "% Theme Total";
-
-            updateSealButtonState();
-        }
-
-        function startVoiceEngine() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if(!SpeechRecognition) return;
-            
-            if(recognition) {
-                try { recognition.stop(); } catch(e){}
-            }
-
-            recognition = new SpeechRecognition();
-            recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.lang = 'en-US';
-
-            recognition.onresult = (event) => {
-                if(!isMeditationActive) return;
-                let transcript = ""; 
-                for (let i = event.resultIndex; i < event.results.length; ++i) {
-                    transcript += event.results[i][0].transcript.toLowerCase() + " ";
-                }
-                
-                const spokenTokens = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean);
-                const vState = versesState[currentVerseIndex];
-
-                spokenTokens.forEach(spoken => {
-                    vState.cleanWords.forEach((target, wIdx) => {
-                        if (!vState.spokenMap[wIdx] && target.length > 0) {
-                            if (spoken === target || (target.length > 3 && (spoken.includes(target) || target.includes(spoken)))) {
-                                vState.spokenMap[wIdx] = true;
-                                const el = document.getElementById(`word-${currentVerseIndex}-${wIdx}`);
-                                if (el) el.classList.add('manifested');
-                            }
-                        }
-                    });
-                });
-
-                // Calculate progress accurately based on words spoken
-                const spokenCount = vState.spokenMap.filter(Boolean).length;
-                vState.percentage = Math.round((spokenCount / vState.cleanWords.length) * 100);
-
-                if (vState.percentage >= 100) {
-                    vState.percentage = 100;
-                    vState.fullyManifested = true;
-                }
-
-                updateUIProgress();
-            };
-
-            recognition.onend = () => { 
-                if(isMeditationActive) {
-                    try { recognition.start(); } catch(e) {} 
-                } 
-            };
-
-            try { recognition.start(); } catch(e){}
-        }
-
-        function updateSealButtonState() {
-            // Strict condition: Amen button ONLY active if ALL scriptures in theme are 100% manifested
-            const allManifested = versesState.every(v => v.percentage >= 100);
-            const btn = document.getElementById('btn-amen');
-            
-            if (allManifested) {
-                btn.disabled = false;
-                btn.classList.add('animate-bounce');
-            } else {
-                btn.disabled = true;
-                btn.classList.remove('animate-bounce');
-            }
-        }
-
-        function nextVerse() { 
-            if (currentVerseIndex < activeVerses.length - 1) { 
-                loadVerse(currentVerseIndex + 1); 
-            } 
-        }
-
-        function prevVerse() { 
-            if (currentVerseIndex > 0) { 
-                loadVerse(currentVerseIndex - 1); 
-            } 
-        }
-
-        function exitMeditation() {
-            isMeditationActive = false;
-            if(recognition) { 
-                recognition.onend = null; 
-                try { recognition.stop(); } catch(e){}
-            }
-            document.getElementById('meditation-zone').classList.add('hidden');
-            document.getElementById('grid-container').classList.remove('hidden');
-        }
-
-        function renderAdminList(themes) {
-            const list = document.getElementById('admin-theme-list');
-            list.innerHTML = themes.map(t => `
-                <div class="bg-zinc-900/40 p-6 rounded-[2rem] flex justify-between items-center border border-white/5 hover:border-[#d4af37]/30 transition-all">
-                    <div>
-                        <div class="text-[11px] font-sacred text-[#d4af37] tracking-widest uppercase">${t.theme}</div>
-                        <div class="text-[8px] text-zinc-500 mt-1 font-bold uppercase">${t.verses.length} Scriptures</div>
-                    </div>
-                    <div class="flex gap-4">
-                        <button onclick="loadForEdit('${t.id}')" class="text-[9px] font-bold text-zinc-400 hover:text-white uppercase tracking-widest transition-colors">Edit</button>
-                        <button onclick="confirmDelete('${t.id}')" class="text-[9px] font-bold text-red-700 hover:text-red-500 uppercase tracking-widest transition-colors">Delete</button>
-                    </div>
+        <div class="lg:col-span-7 space-y-8 min-w-0">
+            <div class="bg-zinc-950/60 p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] border border-white/5 backdrop-blur-md">
+                <div class="flex justify-between items-center mb-6 gap-3">
+                    <h3 class="text-[10px] font-bold uppercase text-zinc-400 tracking-[0.3em]">System Engagement <span id="leads-total" class="text-[#d4af37]"></span></h3>
+                    <button data-act="chartPng" class="chip text-[9px] px-4 py-2 rounded-full uppercase font-bold">⬇ PNG</button>
                 </div>
-            `).join('');
-        }
-
-        async function confirmDelete(id) {
-            if(confirm("Permanently remove this theme from archive?")) await fb.deleteDoc(fb.doc(fb.db, "themes", id));
-        }
-
-        function loadForEdit(id) {
-            const t = allThemes.find(x => x.id === id);
-            if(!t) return;
-            document.getElementById('edit-id').value = t.id;
-            document.getElementById('in-theme').value = t.theme;
-            document.getElementById('verse-inputs').innerHTML = "";
-            t.verses.forEach(v => addVerseField(v));
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function resetEditor() {
-            document.getElementById('edit-id').value = "";
-            document.getElementById('in-theme').value = "";
-            document.getElementById('verse-inputs').innerHTML = "";
-            document.getElementById('in-file').value = "";
-        }
-
-        async function compressImage(file) {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.src = e.target.result;
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        const MAX_W = 500;
-                        const scale = MAX_W / img.width;
-                        canvas.width = MAX_W; canvas.height = img.height * scale;
-                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.6));
-                    };
-                };
-            });
-        }
-
-        async function saveTheme() {
-            const id = document.getElementById('edit-id').value;
-            const title = document.getElementById('in-theme').value;
-            const fileInput = document.getElementById('in-file');
-            if(!title) return alert("Title required.");
-
-            let b64 = "";
-            if(fileInput.files[0]) b64 = await compressImage(fileInput.files[0]);
-            else if(id) b64 = allThemes.find(x => x.id === id).image;
-
-            const verses = [];
-            document.querySelectorAll('.verse-entry').forEach(el => {
-                const t = el.querySelector('.v-text').value;
-                const r = el.querySelector('.v-ref').value;
-                if(t && r) verses.push({ text: t, ref: r });
-            });
-
-            const data = { theme: title, image: b64, verses, timestamp: new Date() };
-            try {
-                if(id) await fb.updateDoc(fb.doc(fb.db, "themes", id), data);
-                else await fb.addDoc(fb.collection(fb.db, "themes"), data);
-                resetEditor();
-            } catch(e) { alert(e.message); }
-        }
-
-        function addVerseField(val = {ref: '', text: ''}) {
-            const div = document.createElement('div');
-            div.className = "verse-entry bg-black/60 p-5 rounded-2xl border border-white/5 space-y-3";
-            div.innerHTML = `
-                <div class="flex gap-3">
-                    <input type="text" placeholder="John 3:16" class="v-ref flex-1 bg-black border border-white/10 p-3 rounded-xl text-[10px] text-white outline-none focus:border-[#d4af37]" value="${val.ref}">
-                    <button onclick="fetchVerse(this)" class="bg-zinc-800 px-4 rounded-xl text-[8px] font-bold uppercase text-[#d4af37] hover:bg-zinc-700 transition-colors">Fetch KJV</button>
+                <div class="relative w-full" style="height:clamp(180px,38vw,300px)"><canvas id="leadsChart"></canvas></div>
+            </div>
+            <div id="admin-theme-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div class="bg-zinc-950/60 p-6 md:p-8 rounded-[2rem] border border-white/5">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h3 class="text-[10px] font-bold uppercase text-zinc-400 tracking-[0.3em]">Recent Amens</h3>
+                    <input type="search" id="lead-search" placeholder="Filter name / phone / theme" class="input-dark rounded-full px-4 py-2 text-[11px] w-full sm:w-56" aria-label="Filter amens">
                 </div>
-                <textarea class="v-text w-full bg-black border border-white/10 p-3 rounded-xl text-[11px] outline-none focus:border-[#d4af37] min-h-[80px] text-white" placeholder="Scripture Text">${val.text}</textarea>
-                <button onclick="this.parentElement.remove()" class="text-[8px] font-bold text-red-700 uppercase hover:text-red-500 transition-colors">Remove Verse</button>
-            `;
-            document.getElementById('verse-inputs').appendChild(div);
+                <div class="overflow-x-auto"><table class="w-full text-left text-[11px]"><thead class="text-zinc-500 uppercase text-[9px] tracking-widest"><tr><th class="py-2 pr-3">Name</th><th class="pr-3">Phone</th><th class="pr-3">Theme</th><th class="pr-3">Time</th><th></th></tr></thead><tbody id="leads-body"></tbody></table></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ AMEN MODAL ============ -->
+<div id="modal-amen" class="fixed inset-0 bg-black/90 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="amen-title">
+    <div class="bg-zinc-950 p-6 sm:p-10 rounded-[2.5rem] w-full max-w-md text-center border border-white/10 shadow-2xl relative max-h-[95dvh] overflow-y-auto">
+        <div id="amen-form">
+            <h3 id="amen-title" class="font-sacred text-[#d4af37] text-2xl mb-2 tracking-widest">SEAL THE WORD</h3>
+            <p class="text-[10px] text-zinc-400 uppercase tracking-widest mb-8 font-medium">Record your affirmation</p>
+            <input type="text" id="reg-name" placeholder="Full Name" autocomplete="name" class="w-full input-dark p-4 rounded-2xl mb-4 text-sm">
+            <input type="tel" id="reg-phone" placeholder="Phone Number (e.g. 0712 345 678)" autocomplete="tel" inputmode="tel" class="w-full input-dark p-4 rounded-2xl mb-2 text-sm">
+            <div id="amen-err" class="text-red-400 text-[11px] min-h-[1.4em] mb-4" role="alert"></div>
+            <button id="amen-submit" data-act="amenSubmit" class="w-full btn-gold py-4 rounded-2xl text-xs uppercase tracking-[0.3em]">Confirm Amen</button>
+            <button data-act="amenClose" class="mt-6 text-[9px] text-zinc-500 font-bold uppercase tracking-widest hover:text-white transition-colors">Cancel</button>
+        </div>
+        <div id="amen-done" class="hidden">
+            <div class="text-5xl mb-3">🙏</div>
+            <h3 class="font-sacred text-[#d4af37] text-2xl mb-2 tracking-widest">AMEN SEALED</h3>
+            <p class="text-[12px] text-zinc-400 mb-6">Your declaration is recorded. Our Pastor will call you and pray with you shortly.</p>
+            <a id="wa-admin" target="_blank" rel="noopener noreferrer" class="block w-full btn-gold py-3.5 rounded-2xl text-[10px] uppercase tracking-widest mb-3">Notify Pastor on WhatsApp</a>
+            <a id="wa-user" target="_blank" rel="noopener noreferrer" class="block w-full chip py-3.5 rounded-2xl text-[10px] uppercase tracking-widest mb-3">Send me a blessing on WhatsApp</a>
+            <button data-act="amenDone" class="mt-3 text-[9px] text-zinc-500 font-bold uppercase tracking-widest hover:text-white">Done</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastBox" aria-live="polite"></div>
+<div id="printRoot" class="doc-root"></div>
+<div id="pdfStage"></div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, collection, addDoc, query, orderBy, deleteDoc, updateDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBI_Hm3CcapHZaFnuypy43cKveGlunRyK0",
+        authDomain: "written-778d3.firebaseapp.com",
+        projectId: "written-778d3",
+        storageBucket: "written-778d3.firebasestorage.app",
+        messagingSenderId: "378740464793",
+        appId: "1:378740464793:web:72750b4d1e119022ae6c08",
+        measurementId: "G-1EZG3YWKLL"
+    };
+    const ADMIN_WHATSAPP = "254711176811";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    let db;
+    try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+    catch { db = getFirestore(app); }
+
+    /* ---------- helpers ---------- */
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const tsDate = t => t?.toDate ? t.toDate() : new Date(t);
+    const safeName = s => String(s || 'export').replace(/[^\w\u00C0-\u024F\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'export';
+    const fmtDT = d => isNaN(d) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+    function toast(msg, err = false, ms = 3200) { const t = document.createElement('div'); t.className = 'toast-msg' + (err ? ' err' : ''); t.textContent = msg; t.setAttribute('role', err ? 'alert' : 'status'); $('#toastBox').appendChild(t); setTimeout(() => t.remove(), ms); }
+    function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+    async function copyText(t, ok = 'Copied') { try { await navigator.clipboard.writeText(t); } catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch { } ta.remove(); } toast(ok); }
+    const normPhone = p => { let d = String(p).replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '254' + d.slice(1); else if (/^[71]\d{8}$/.test(d)) d = '254' + d; return d; };
+    const clean = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+    /* ---------- state ---------- */
+    const S = {
+        themes: [], leads: [], user: null, theme: null, verses: [], idx: 0, vstate: [], active: false, rec: null, micOn: true, manual: false,
+        wake: null, chart: null, unsubLeads: null, paper: store.get('lw_paper', 'a4'), scale: store.get('lw_scale', 1), lang: store.get('lw_lang', 'en-US'),
+        cover: '', hadCover: false, pendingId: null, sealed: false
+    };
+    const PAPER = { a4: { cw: '186mm', ch: '270mm', fmt: 'a4', css: 'A4' }, letter: { cw: '191mm', ch: '253mm', fmt: 'letter', css: 'Letter' } };
+
+    /* ---------- pages ---------- */
+    function showPage(id) {
+        ['user', 'admin', 'login'].forEach(p => $('#page-' + p).classList.toggle('hidden', p !== id));
+        if (id === 'user') { /* stay in whichever sub-view */ } else exitMeditation(true);
+        window.scrollTo({ top: 0 });
+    }
+    function toggleAdmin() { showPage(S.user ? 'admin' : 'login'); if (!S.user) setTimeout(() => $('#adm-email').focus(), 50); }
+
+    /* ---------- auth ---------- */
+    $('#login-form').addEventListener('submit', async e => {
+        e.preventDefault(); $('#login-err').textContent = ''; const b = $('#login-btn'); b.disabled = true;
+        try { await signInWithEmailAndPassword(auth, $('#adm-email').value.trim(), $('#adm-pass').value); $('#adm-pass').value = ''; showPage('admin'); }
+        catch { $('#login-err').textContent = 'Access Denied — check your email and token.'; }
+        finally { b.disabled = false; }
+    });
+    onAuthStateChanged(auth, u => {
+        S.user = u; const b = $('#adm-nav-btn');
+        b.textContent = u ? 'Dashboard' : 'Admin Access';
+        if (u) startLeads(); else { S.unsubLeads?.(); S.unsubLeads = null; S.leads = []; if (!$('#page-admin').classList.contains('hidden')) showPage('login'); }
+    });
+
+    /* ---------- library ---------- */
+    function renderSkeleton() { $('#grid-container').innerHTML = Array.from({ length: 8 }, () => '<div class="flex flex-col items-center gap-4"><div class="skeleton rounded-full" style="width:var(--circle);height:var(--circle)"></div><div class="skeleton rounded h-3 w-24"></div></div>').join(''); }
+    function visibleThemes() {
+        const term = $('#user-search').value.trim().toLowerCase(), sort = $('#sort-select').value;
+        let l = S.themes.filter(t => !term || t.theme.toLowerCase().includes(term) || (t.verses || []).some(v => (v.ref || '').toLowerCase().includes(term) || (v.text || '').toLowerCase().includes(term)));
+        if (sort === 'az') l = [...l].sort((a, b) => a.theme.localeCompare(b.theme));
+        else if (sort === 'verses') l = [...l].sort((a, b) => (b.verses?.length || 0) - (a.verses?.length || 0));
+        return l;
+    }
+    function renderGrid() {
+        const l = visibleThemes(); $('#lib-count').textContent = S.themes.length ? `${l.length} of ${S.themes.length} themes` : '';
+        $('#grid-container').innerHTML = l.length ? l.map(t => `
+            <div data-act="openTheme" data-id="${esc(t.id)}" role="button" tabindex="0" aria-label="Open theme ${esc(t.theme)}" class="theme-card flex flex-col items-center gap-5 cursor-pointer group">
+                <div class="theme-circle"><img src="${esc(t.image || 'https://via.placeholder.com/150/050505/d4af37?text=The+Word')}" alt="" loading="lazy" decoding="async" class="opacity-40 group-hover:opacity-100 group-focus-visible:opacity-100 transition duration-500"></div>
+                <h3 class="font-sacred text-[11px] tracking-[0.3em] uppercase text-zinc-400 group-hover:text-[#d4af37] transition-all text-center max-w-[160px]">${esc(t.theme)}</h3>
+            </div>`).join('') : `<div class="col-span-full text-zinc-500 text-sm py-16 text-center">${S.themes.length ? 'No themes match your search.' : 'No themes in the archive yet.'}</div>`;
+    }
+    let st; $('#user-search').addEventListener('input', () => { clearTimeout(st); st = setTimeout(renderGrid, 150); });
+    $('#sort-select').value = store.get('lw_sort', 'new'); $('#sort-select').addEventListener('change', e => { store.set('lw_sort', e.target.value); renderGrid(); });
+
+    function initLibrary() {
+        const cached = store.get('lw_themes', null);
+        if (cached?.length) { S.themes = cached; renderGrid(); } else renderSkeleton();
+        onSnapshot(query(collection(db, 'themes'), orderBy('timestamp', 'desc')), snap => {
+            S.themes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            try { store.set('lw_themes', S.themes.map(t => ({ ...t, image: (t.image || '').length > 40000 ? '' : t.image }))); } catch { }
+            renderGrid(); renderAdminList(); populateExportOptions();
+            if (S.pendingId) { const t = S.themes.find(x => x.id === S.pendingId); if (t) { S.pendingId = null; openMeditation(t.id, false); } }
+        }, err => { console.warn('Themes sync:', err.message); if (!S.themes.length) renderGrid(); });
+    }
+
+    /* ---------- meditation ---------- */
+    const progKey = id => 'lw_progress_' + id;
+    function openMeditation(id, push = true) {
+        const t = S.themes.find(x => x.id === id); if (!t || !t.verses?.length) return toast('This theme has no scriptures yet', true);
+        S.theme = t; S.verses = t.verses; S.idx = 0; S.sealed = false;
+        const saved = store.get(progKey(id), null);
+        S.vstate = S.verses.map((v, i) => {
+            const words = String(v.text || '').replace(/[\r\n]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+            const cleanWords = words.map(clean);
+            const spokenMap = cleanWords.map(c => c === '');
+            const sv = saved?.maps?.[i];
+            if (sv && sv.length === words.length) sv.forEach((b, k) => { if (b) spokenMap[k] = true; });
+            const st = { words, cleanWords, spokenMap, percentage: 0, done: false };
+            st.percentage = pct(st); st.done = st.percentage >= 100; return st;
+        });
+        if (saved) { S.idx = Math.min(saved.idx || 0, S.verses.length - 1); if (S.vstate.some(v => v.percentage > 0)) toast('Resumed where you left off'); }
+        $('#library').classList.add('hidden'); $('#meditation-zone').classList.remove('hidden');
+        $('#total-verses').textContent = S.verses.length;
+        $('#lang-select').value = S.lang; applyScale();
+        if (push) history.pushState({ t: id }, '', '#t=' + encodeURIComponent(id));
+        document.title = `${t.theme} | The Living Word`;
+        S.active = true; loadVerse(S.idx); startVoice(); requestWake(); window.scrollTo({ top: 0 });
+    }
+    const pct = v => { const n = v.cleanWords.length; return n ? Math.round(v.spokenMap.filter(Boolean).length / n * 100) : 100; };
+    function persist() { if (S.theme) store.set(progKey(S.theme.id), { idx: S.idx, maps: S.vstate.map(v => v.spokenMap) }); }
+    function loadVerse(i) {
+        S.idx = i; const v = S.vstate[i], disp = $('#active-verse-text');
+        disp.classList.remove('verse-float'); void disp.offsetWidth; disp.classList.add('verse-float'); disp.scrollTop = 0;
+        disp.innerHTML = v.words.map((w, k) => `<span id="word-${i}-${k}" data-w="${k}" class="word-unit ${v.spokenMap[k] ? 'manifested' : ''}">${esc(w)}</span>`).join(' ');
+        $('#active-verse-ref').textContent = S.verses[i].ref;
+        $('#verse-count').textContent = i + 1;
+        $('#btn-prev').disabled = i === 0; $('#btn-next').disabled = i === S.verses.length - 1;
+        updateProgress(); persist();
+    }
+    function updateProgress() {
+        const v = S.vstate[S.idx];
+        $('#verse-prog-bar').style.width = v.percentage + '%'; $('#verse-prog-wrap').setAttribute('aria-valuenow', v.percentage);
+        $('#current-verse-manifest').textContent = v.percentage + '% Verse';
+        const tot = S.vstate.reduce((a, x) => a + x.cleanWords.length, 0), sp = S.vstate.reduce((a, x) => a + x.spokenMap.filter(Boolean).length, 0), tp = tot ? Math.round(sp / tot * 100) : 0;
+        $('#theme-total-manifest').textContent = tp + '% Theme Total'; $('#theme-prog-bar').style.width = tp + '%';
+        const all = S.vstate.every(x => x.percentage >= 100), b = $('#btn-amen');
+        b.disabled = !all; b.classList.toggle('animate-bounce', all);
+    }
+    function markWord(i, k, on = true) {
+        const v = S.vstate[i]; if (!v || v.spokenMap[k] === on) return;
+        v.spokenMap[k] = on; $(`#word-${i}-${k}`)?.classList.toggle('manifested', on);
+        const was = v.percentage; v.percentage = pct(v);
+        if (v.percentage >= 100 && was < 100 && !v.done) {
+            v.done = true; navigator.vibrate?.(60);
+            if (i < S.verses.length - 1) { toast('Verse complete — tap Next'); const n = $('#btn-next'); n.classList.remove('pulse-next'); void n.offsetWidth; n.classList.add('pulse-next'); }
+            else if (S.vstate.every(x => x.percentage >= 100)) toast('Theme complete — you may now Seal Amen');
         }
+        if (v.percentage < 100) v.done = false;
+        updateProgress(); persist();
+    }
+    $('#active-verse-text').addEventListener('click', e => {
+        const w = e.target.closest('.word-unit'); if (!w || !S.manual) return;
+        markWord(S.idx, +w.dataset.w, !S.vstate[S.idx].spokenMap[+w.dataset.w]);
+    });
+    function nextVerse() { if (S.idx < S.verses.length - 1) loadVerse(S.idx + 1); }
+    function prevVerse() { if (S.idx > 0) loadVerse(S.idx - 1); }
+    function exitMeditation(silent) {
+        const was = S.active; S.active = false;
+        if (S.rec) { S.rec.onend = null; try { S.rec.stop(); } catch { } S.rec = null; }
+        releaseWake();
+        $('#meditation-zone').classList.add('hidden'); $('#library').classList.remove('hidden');
+        if (document.fullscreenElement) document.exitFullscreen?.(); document.body.classList.remove('fs-active');
+        document.title = 'The Living Word | Master Archive';
+        if (was && !silent && history.state?.t) history.back();
+        else if (was && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    }
+    window.addEventListener('popstate', () => {
+        const m = location.hash.match(/^#t=(.+)$/);
+        if (m) openMeditation(decodeURIComponent(m[1]), false); else if (S.active) exitMeditation(true);
+    });
+    if (location.hash.startsWith('#t=')) S.pendingId = decodeURIComponent(location.hash.slice(3));
 
-        async function fetchVerse(btn) {
-            const container = btn.closest('.verse-entry');
-            const ref = container.querySelector('.v-ref').value;
-            if(!ref) return;
-            btn.innerText = "Fetching...";
-            try {
-                const res = await fetch(`https://bible-api.com/${ref}?translation=kjv`);
-                const data = await res.json();
-                if(data.text) {
-                    container.querySelector('.v-text').value = data.text.trim();
-                    btn.innerText = "Fetched";
-                } else btn.innerText = "Failed";
-            } catch(e) { btn.innerText = "Error"; }
-        }
-
-        function openAmenModal() { document.getElementById('modal-amen').classList.remove('hidden'); }
-        
-        async function submitAmen() {
-            const n = document.getElementById('reg-name').value;
-            const p = document.getElementById('reg-phone').value;
-
-            if (!n || !p) return alert("Details required.");
-
-            await fb.addDoc(fb.collection(fb.db, "userLeads"), {
-                name: n,
-                phone: p,
-                theme: currentThemeName,
-                timestamp: new Date()
-            });
-
-            const adminNumber = "254711176811";
-            const adminMessage = `NEW THEME COMPLETION\n\nName: ${n}\nPhone: ${p}\nTheme: ${currentThemeName}`;
-            const adminWhatsAppURL = `https://wa.me/${adminNumber}?text=${encodeURIComponent(adminMessage)}`;
-
-            let cleanUserNumber = p.replace(/\D/g, '');
-            if (cleanUserNumber.startsWith("0")) {
-                cleanUserNumber = "254" + cleanUserNumber.substring(1);
-            }
-
-            const userMessage = `Thank you ${n} for declaring God's words on the theme "${currentThemeName}".\n\nOur Pastor will call you and pray with you shortly.\n\nBe blessed. In Jesus Name`;
-            const userWhatsAppURL = `https://wa.me/${cleanUserNumber}?text=${encodeURIComponent(userMessage)}`;
-
-            window.open(adminWhatsAppURL, "_blank");
-
-            setTimeout(() => {
-                window.open(userWhatsAppURL, "_blank");
-            }, 1500);
-
-            setTimeout(() => {
-                location.reload();
-            }, 3000);
-        }
-
-        async function exportThemeDaily() {
-            const theme = document.getElementById('export-theme').value;
-            const dateStr = document.getElementById('export-date').value;
-
-            if (!theme || !dateStr) return alert("Select Theme and Date.");
-
-            const start = new Date(dateStr); start.setHours(0,0,0,0);
-            const end = new Date(dateStr); end.setHours(23,59,59,999);
-
-            const q = fb.query(
-                fb.collection(fb.db, "userLeads"),
-                fb.where("theme", "==", theme),
-                fb.where("timestamp", ">=", start),
-                fb.where("timestamp", "<=", end)
-            );
-
-            const snap = await fb.getDocs(q);
-            const data = snap.docs.map(d => ({
-                Name: d.data().name,
-                Phone: d.data().phone,
-                Theme: d.data().theme,
-                Time: d.data().timestamp.toDate().toLocaleString()
+    /* voice engine */
+    function startVoice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return setManual('Voice recognition isn’t supported in this browser. Tap each word as you declare it aloud.');
+        S.manual = false; $('#manual-note').classList.add('hidden'); $('#verse-card').classList.remove('manual');
+        if (S.rec) { S.rec.onend = null; try { S.rec.stop(); } catch { } }
+        if (!S.micOn) return setMicUI();
+        const r = S.rec = new SR(); r.continuous = true; r.interimResults = true; r.lang = S.lang;
+        r.onresult = ev => {
+            if (!S.active) return;
+            let tr = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) tr += ev.results[i][0].transcript + ' ';
+            const tokens = tr.split(/\s+/).map(clean).filter(Boolean), v = S.vstate[S.idx];
+            tokens.forEach(sp => v.cleanWords.forEach((tg, k) => {
+                if (v.spokenMap[k] || !tg) return;
+                if (sp === tg || (sp.length > 3 && tg.length > 3 && (tg.startsWith(sp) || sp.startsWith(tg)))) markWord(S.idx, k, true);
             }));
-
-            if (data.length === 0) return alert("No records found for selected date.");
-
-            const ws = XLSX.utils.json_to_sheet(data);
-            const csv = XLSX.utils.sheet_to_csv(ws);
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement("a");
-            const url = URL.createObjectURL(blob);
-
-            link.setAttribute("href", url);
-            link.setAttribute("download", `${theme}_${dateStr}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-
-        function populateExportOptions() {
-            const select = document.getElementById('export-theme');
-            if (select) select.innerHTML = '<option value="">Select Theme</option>' + allThemes.map(t => `<option value="${t.theme}">${t.theme}</option>`).join('');
-        }
-        function filterThemes() {
-            const term = document.getElementById('user-search').value.toLowerCase();
-            renderGrid(allThemes.filter(t => t.theme.toLowerCase().includes(term)));
-        }
-        function initAnalytics() {
-            fb.onSnapshot(fb.collection(fb.db, "userLeads"), (snap) => {
-                const leads = snap.docs.map(d => d.data()), counts = {};
-                leads.forEach(l => counts[l.theme] = (counts[l.theme] || 0) + 1);
-                const ctx = document.getElementById('leadsChart').getContext('2d');
-                if(window.myChart) window.myChart.destroy();
-                window.myChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: { labels: Object.keys(counts), datasets: [{ data: Object.values(counts), backgroundColor: '#d4af37', borderRadius: 12 }] },
-                    options: { 
-                        plugins: { legend: { display: false } },
-                        scales: { 
-                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#666' } },
-                            x: { grid: { display: false }, ticks: { color: '#666', font: { size: 9 } } }
-                        } 
-                    }
-                });
-            });
-        }
-
-        window.onload = () => {
-            initLibrary();
-            fb.onAuthStateChanged(fb.auth, u => { 
-                if(u) { 
-                    const navBtn = document.getElementById('adm-nav-btn');
-                    navBtn.innerText = "Dashboard"; 
-                    navBtn.onclick = () => showPage('admin'); 
-                } 
-            });
         };
-    </script>
+        r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { S.micOn = false; setManual('Microphone access was blocked. Tap each word as you declare it, or allow the mic and press “Mic On”.'); setMicUI(); } };
+        r.onend = () => { if (S.active && S.micOn && !S.manual) { try { r.start(); } catch { } } };
+        try { r.start(); } catch { }
+        setMicUI();
+    }
+    function setManual(msg) { S.manual = true; const n = $('#manual-note'); n.textContent = msg; n.classList.remove('hidden'); $('#verse-card').classList.add('manual'); setMicUI(); }
+    function setMicUI() {
+        const on = S.micOn && !S.manual;
+        $('#mic-status').classList.toggle('mic-off', !on); $('#mic-label').textContent = S.manual ? 'Manual Mode' : (on ? 'Engine Listening' : 'Mic Paused');
+        const b = $('#btn-mic'); b.classList.toggle('on', S.micOn); b.setAttribute('aria-pressed', S.micOn); b.textContent = S.micOn ? '🎙 Mic On' : '🎙 Mic Off';
+    }
+    function micToggle() {
+        S.micOn = !S.micOn;
+        if (!S.micOn) { if (S.rec) { S.rec.onend = null; try { S.rec.stop(); } catch { } } setMicUI(); }
+        else { S.manual = false; startVoice(); }
+    }
+    $('#lang-select').addEventListener('change', e => { S.lang = e.target.value; store.set('lw_lang', S.lang); if (S.active && S.micOn) startVoice(); });
+    async function requestWake() { try { if ('wakeLock' in navigator && !S.wake) { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => S.wake = null); } } catch { } }
+    function releaseWake() { try { S.wake?.release(); } catch { } S.wake = null; }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active) requestWake(); });
+    function applyScale() { document.documentElement.style.setProperty('--vs', S.scale); }
+    function scaleBy(d) { S.scale = Math.min(1.6, Math.max(.7, +(S.scale + d).toFixed(2))); store.set('lw_scale', S.scale); applyScale(); }
+    function toggleFS() {
+        const on = !document.fullscreenElement;
+        if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
+        else if (!on) document.exitFullscreen?.();
+        document.body.classList.toggle('fs-active', on);
+    }
+    document.addEventListener('fullscreenchange', () => document.body.classList.toggle('fs-active', !!document.fullscreenElement && S.active));
+    function resetProgress() {
+        if (!S.theme || !confirm('Reset your progress for this theme?')) return;
+        S.vstate.forEach(v => { v.spokenMap = v.cleanWords.map(c => c === ''); v.percentage = pct(v); v.done = false; });
+        loadVerse(0); toast('Progress reset');
+    }
+    document.addEventListener('keydown', e => {
+        if (!S.active || !$('#modal-amen').classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+        if (e.key === 'ArrowRight') nextVerse(); else if (e.key === 'ArrowLeft') prevVerse(); else if (e.key === 'Escape' && !document.fullscreenElement) exitMeditation();
+    });
+    (() => { let sx = 0, sy = 0; const el = $('#verse-card');
+        el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+        el.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) dx < 0 ? nextVerse() : prevVerse(); }, { passive: true }); })();
+
+    /* ---------- share (user) ---------- */
+    const themeUrl = id => location.href.split('#')[0] + '#t=' + encodeURIComponent(id);
+    const curVerseText = () => `“${S.verses[S.idx].text.replace(/\s+/g, ' ').trim()}” — ${S.verses[S.idx].ref}`;
+    async function doShare(data) {
+        if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        const u = encodeURIComponent(data.url || ''), t = encodeURIComponent(data.text || data.title || '');
+        const choice = prompt('Copy and share this:\n\n(Press OK to copy to clipboard)', `${data.text || data.title}\n${data.url || ''}`);
+        if (choice !== null) copyText(`${data.text || data.title}\n${data.url || ''}`, 'Copied to clipboard');
+        void u; void t;
+    }
+    const shareTheme = () => S.theme && doShare({ title: S.theme.theme, text: `The Living Word — ${S.theme.theme}`, url: themeUrl(S.theme.id) });
+    const shareVerse = () => S.theme && doShare({ title: S.verses[S.idx].ref, text: curVerseText(), url: themeUrl(S.theme.id) });
+    const wrap = (ctx, text, max) => { const out = []; let line = ''; text.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; };
+    async function verseCard() {
+        const v = S.verses[S.idx], W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+        await (document.fonts?.ready || Promise.resolve());
+        const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0a07'); g.addColorStop(1, '#030304'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        const rg = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, 800); rg.addColorStop(0, 'rgba(212,175,55,.22)'); rg.addColorStop(1, 'transparent'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
+        x.strokeStyle = '#d4af37'; x.lineWidth = 3; x.strokeRect(40, 40, W - 80, H - 80); x.lineWidth = 1; x.strokeRect(58, 58, W - 116, H - 116);
+        x.fillStyle = '#d4af37'; x.textAlign = 'center'; x.font = '700 30px Cinzel, serif'; x.fillText('T H E   L I V I N G   W O R D', W / 2, 150);
+        let size = 52, lines; const txt = v.text.replace(/\s+/g, ' ').trim();
+        do { x.font = `600 ${size}px Cinzel, serif`; lines = wrap(x, txt, W - 220); size -= 2; } while (lines.length * size * 1.6 > H - 520 && size > 24);
+        const lh = size * 1.7, startY = (H - lines.length * lh) / 2 + 20; x.fillStyle = '#f4f4f5';
+        lines.forEach((l, i) => x.fillText(l, W / 2, startY + i * lh));
+        x.fillStyle = '#f3e5ab'; x.font = '700 34px "Cinzel Decorative", Cinzel, serif'; x.fillText(v.ref.toUpperCase(), W / 2, H - 170);
+        x.fillStyle = '#777'; x.font = '400 24px "Plus Jakarta Sans", sans-serif'; x.fillText(S.theme.theme, W / 2, H - 110);
+        c.toBlob(async b => {
+            const f = new File([b], safeName(v.ref) + '.png', { type: 'image/png' });
+            if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: v.ref }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+            download(b, f.name); toast('Verse card downloaded');
+        }, 'image/png');
+    }
+
+    /* ---------- document / pdf / print ---------- */
+    function applyPaper(el) { el.style.setProperty('--cw', PAPER[S.paper].cw); el.style.setProperty('--ch', PAPER[S.paper].ch); }
+    function pageRule() { let s = $('#pageRule'); if (!s) { s = document.createElement('style'); s.id = 'pageRule'; document.head.appendChild(s); } s.textContent = `@page{size:${PAPER[S.paper].css};margin:12mm}`; }
+    async function ready(root) { await (document.fonts?.ready || Promise.resolve()); await Promise.all($$('img', root).map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; }))); await wait(100); }
+    async function renderPDF(html) {
+        const stage = $('#pdfStage'); stage.innerHTML = `<div class="doc-root" id="pdfDoc">${html}</div>`; const el = $('#pdfDoc'); applyPaper(el); await ready(el);
+        try { return await html2pdf().set({ margin: 12, image: { type: 'jpeg', quality: .98 }, html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#fff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: PAPER[S.paper].fmt, orientation: 'portrait', compress: true }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.doc-verse', 'tr'] } }).from(el).outputPdf('blob'); }
+        finally { stage.innerHTML = ''; }
+    }
+    async function printHTML(html) {
+        const root = $('#printRoot'); root.innerHTML = html; applyPaper(root); pageRule(); await ready(root);
+        const clear = () => { root.innerHTML = ''; window.removeEventListener('afterprint', clear); }; window.addEventListener('afterprint', clear); window.print();
+    }
+    const themeDoc = t => `
+        <div class="doc-cover"><div class="doc-brand">THE LIVING WORD</div>
+            ${t.image ? `<div class="doc-circle"><img src="${esc(t.image)}" alt=""></div>` : ''}
+            <h1>${esc(t.theme)}</h1><p>${t.verses.length} Scripture${t.verses.length === 1 ? '' : 's'}</p><p>${esc(new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date()))}</p></div>
+        <div class="doc-sec"><h2>Declarations</h2>${t.verses.map(v => `<div class="doc-verse"><div class="t">${esc(v.text)}</div><div class="r">${esc(v.ref)}</div></div>`).join('')}<div class="doc-foot">The Living Word · Master Archive</div></div>`;
+    async function pdfTheme() { if (!S.theme) return; toast('Building PDF…'); try { download(await renderPDF(themeDoc(S.theme)), `${safeName(S.theme.theme)}.pdf`); toast('PDF ready'); } catch (e) { toast('PDF failed: ' + e.message, true); } }
+    const printTheme = () => S.theme && printHTML(themeDoc(S.theme));
+    const txtTheme = () => S.theme && download(new Blob([`${S.theme.theme}\n${'='.repeat(S.theme.theme.length)}\n\n` + S.theme.verses.map(v => `${v.text.trim()}\n— ${v.ref}`).join('\n\n') + '\n'], { type: 'text/plain;charset=utf-8' }), `${safeName(S.theme.theme)}.txt`);
+
+    /* ---------- amen ---------- */
+    function amenOpen() { $('#amen-form').classList.remove('hidden'); $('#amen-done').classList.add('hidden'); $('#amen-err').textContent = ''; $('#modal-amen').classList.remove('hidden'); setTimeout(() => $('#reg-name').focus(), 60); }
+    function amenClose() { $('#modal-amen').classList.add('hidden'); }
+    async function amenSubmit() {
+        const n = $('#reg-name').value.trim(), raw = $('#reg-phone').value.trim(), p = normPhone(raw), err = $('#amen-err');
+        if (!n || !raw) return err.textContent = 'Details required.';
+        if (p.length < 11 || p.length > 15) return err.textContent = 'Please enter a valid phone number.';
+        if (!S.vstate.every(v => v.percentage >= 100)) return err.textContent = 'Complete every scripture first.';
+        const b = $('#amen-submit'); b.disabled = true; b.textContent = 'Sealing…'; err.textContent = '';
+        try {
+            await Promise.race([addDoc(collection(db, 'userLeads'), { name: n, phone: raw, theme: S.theme.theme, timestamp: new Date() }), wait(12000).then(() => { throw new Error('timeout'); })]);
+        } catch (e) { if (e.message !== 'timeout') { err.textContent = 'Could not save: ' + e.message; b.disabled = false; b.textContent = 'Confirm Amen'; return; } /* offline: queued by Firestore */ }
+        const adminMsg = `NEW THEME COMPLETION\n\nName: ${n}\nPhone: ${raw}\nTheme: ${S.theme.theme}`;
+        const userMsg = `Thank you ${n} for declaring God's words on the theme "${S.theme.theme}".\n\nOur Pastor will call you and pray with you shortly.\n\nBe blessed. In Jesus Name`;
+        const adminURL = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(adminMsg)}`, userURL = `https://wa.me/${p}?text=${encodeURIComponent(userMsg)}`;
+        $('#wa-admin').href = adminURL; $('#wa-user').href = userURL;
+        $('#amen-form').classList.add('hidden'); $('#amen-done').classList.remove('hidden');
+        b.disabled = false; b.textContent = 'Confirm Amen'; S.sealed = true;
+        window.open(adminURL, '_blank'); setTimeout(() => window.open(userURL, '_blank'), 1500); // may be blocked; buttons above are the fallback
+    }
+    function amenDone() { if (S.theme) try { localStorage.removeItem(progKey(S.theme.id)); } catch { } location.href = location.pathname; }
+
+    /* ---------- admin: themes ---------- */
+    function renderAdminList() {
+        $('#admin-theme-list').innerHTML = S.themes.map(t => `
+            <div class="bg-zinc-900/40 p-5 rounded-[2rem] flex justify-between items-center gap-3 border border-white/5 hover:border-[#d4af37]/30 transition-all">
+                <div class="min-w-0"><div class="text-[11px] font-sacred text-[#d4af37] tracking-widest uppercase truncate">${esc(t.theme)}</div><div class="text-[8px] text-zinc-500 mt-1 font-bold uppercase">${(t.verses || []).length} Scriptures</div></div>
+                <div class="flex flex-wrap gap-x-3 gap-y-1 justify-end shrink-0">
+                    <button data-act="editTheme" data-id="${esc(t.id)}" class="text-[9px] font-bold text-zinc-400 hover:text-white uppercase tracking-widest">Edit</button>
+                    <button data-act="dupTheme" data-id="${esc(t.id)}" class="text-[9px] font-bold text-zinc-400 hover:text-white uppercase tracking-widest">Copy</button>
+                    <button data-act="linkTheme" data-id="${esc(t.id)}" class="text-[9px] font-bold text-zinc-400 hover:text-white uppercase tracking-widest">Link</button>
+                    <button data-act="delTheme" data-id="${esc(t.id)}" class="text-[9px] font-bold text-red-700 hover:text-red-500 uppercase tracking-widest">Delete</button>
+                </div>
+            </div>`).join('');
+    }
+    function populateExportOptions() { const sel = $('#export-theme'), cur = sel.value; sel.innerHTML = '<option value="">All Themes</option>' + S.themes.map(t => `<option value="${esc(t.theme)}">${esc(t.theme)}</option>`).join(''); sel.value = cur; }
+    function setEditing(t) {
+        $('#edit-id').value = t?.id || ''; $('#in-theme').value = t?.theme || ''; $('#verse-inputs').innerHTML = ''; $('#in-file').value = '';
+        S.cover = t?.image || ''; const p = $('#cover-preview'); p.classList.toggle('hidden', !S.cover); if (S.cover) p.src = S.cover;
+        $('#edit-banner').classList.toggle('hidden', !t); $('#edit-banner-text').textContent = t ? 'Editing: ' + t.theme : '';
+        (t?.verses || []).forEach(v => addVerseField(v));
+    }
+    function editTheme(id) { const t = S.themes.find(x => x.id === id); if (!t) return; setEditing(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function dupTheme(id) { const t = S.themes.find(x => x.id === id); if (!t) return; setEditing({ ...t, id: '', theme: t.theme + ' (copy)' }); $('#edit-banner').classList.add('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Duplicated into the editor — press Manifest to save'); }
+    async function delTheme(id) { if (confirm('Permanently remove this theme from archive?')) { try { await deleteDoc(doc(db, 'themes', id)); toast('Theme deleted'); } catch (e) { toast(e.message, true); } } }
+    function addVerseField(val = { ref: '', text: '' }) {
+        const d = document.createElement('div'); d.className = 'verse-entry bg-black/60 p-4 rounded-2xl border border-white/5 space-y-3';
+        d.innerHTML = `<div class="flex gap-2"><input type="text" placeholder="John 3:16" class="v-ref flex-1 min-w-0 input-dark p-3 rounded-xl text-[11px]" value="${esc(val.ref)}" aria-label="Reference">
+            <button data-act="fetchVerse" class="chip px-3 rounded-xl text-[8px] font-bold uppercase text-[#d4af37] whitespace-nowrap">Fetch KJV</button></div>
+            <textarea class="v-text w-full input-dark p-3 rounded-xl text-[12px] min-h-[80px]" placeholder="Scripture Text" aria-label="Scripture text">${esc(val.text)}</textarea>
+            <div class="flex gap-4 text-[8px] font-bold uppercase"><button data-act="upVerse" class="text-zinc-400 hover:text-white">↑ Up</button><button data-act="downVerse" class="text-zinc-400 hover:text-white">↓ Down</button><button data-act="rmVerse" class="text-red-700 hover:text-red-500 ml-auto">Remove Verse</button></div>`;
+        $('#verse-inputs').appendChild(d);
+    }
+    async function fetchVerse(btn) {
+        const box = btn.closest('.verse-entry'), ref = $('.v-ref', box).value.trim(); if (!ref) return;
+        btn.textContent = 'Fetching...';
+        try { const r = await fetch(`https://bible-api.com/${encodeURIComponent(ref)}?translation=kjv`); if (!r.ok) throw 0; const d = await r.json(); if (d.text) { $('.v-text', box).value = d.text.trim(); btn.textContent = 'Fetched'; } else btn.textContent = 'Failed'; }
+        catch { btn.textContent = 'Error'; }
+    }
+    $('#in-file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { S.cover = await compressImage(f); const p = $('#cover-preview'); p.src = S.cover; p.classList.remove('hidden'); } catch { toast('Could not read that image', true); } });
+    const compressImage = file => new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = ev => { const img = new Image(); img.onerror = rej; img.onload = () => { const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 420; c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 420, 420); res(c.toDataURL('image/jpeg', .65)); }; img.src = ev.target.result; }; r.readAsDataURL(file); });
+    async function saveTheme() {
+        const id = $('#edit-id').value, title = $('#in-theme').value.trim(); if (!title) return toast('Title required.', true);
+        const verses = $$('.verse-entry').map(el => ({ text: $('.v-text', el).value.trim(), ref: $('.v-ref', el).value.trim() })).filter(v => v.text && v.ref);
+        if (!verses.length) return toast('Add at least one scripture with reference and text.', true);
+        const b = $('#save-btn'); b.disabled = true; b.textContent = 'Saving…';
+        const data = { theme: title, image: S.cover || '', verses, updatedAt: new Date() };
+        try {
+            if (id) await updateDoc(doc(db, 'themes', id), data); else await addDoc(collection(db, 'themes'), { ...data, timestamp: new Date() });
+            setEditing(null); toast('Theme manifested');
+        } catch (e) { toast(e.message, true, 5000); } finally { b.disabled = false; b.textContent = 'Manifest'; }
+    }
+
+    /* ---------- admin: leads / analytics / exports ---------- */
+    function startLeads() {
+        if (S.unsubLeads) return;
+        S.unsubLeads = onSnapshot(query(collection(db, 'userLeads'), orderBy('timestamp', 'desc')), snap => { S.leads = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderLeads(); drawChart(); }, e => console.warn('Leads sync:', e.message));
+    }
+    function renderLeads() {
+        const term = $('#lead-search').value.trim().toLowerCase();
+        const l = S.leads.filter(x => !term || [x.name, x.phone, x.theme].some(f => String(f || '').toLowerCase().includes(term))).slice(0, 100);
+        $('#leads-total').textContent = S.leads.length ? `· ${S.leads.length} total` : '';
+        $('#leads-body').innerHTML = l.length ? l.map(x => `<tr class="border-t border-white/5"><td class="py-2 pr-3 text-white">${esc(x.name)}</td><td class="pr-3"><a class="text-[#d4af37] hover:underline" href="tel:${esc(normPhone(x.phone))}">${esc(x.phone)}</a> <a class="ml-1" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(normPhone(x.phone))}" aria-label="WhatsApp">💬</a></td><td class="pr-3 text-zinc-300">${esc(x.theme)}</td><td class="pr-3 text-zinc-500 whitespace-nowrap">${esc(fmtDT(tsDate(x.timestamp)))}</td><td><button data-act="delLead" data-id="${esc(x.id)}" class="text-red-700 hover:text-red-500" aria-label="Delete record">✕</button></td></tr>`).join('') : '<tr><td colspan="5" class="py-6 text-center text-zinc-600">No records.</td></tr>';
+    }
+    $('#lead-search').addEventListener('input', renderLeads);
+    async function delLead(id) { if (confirm('Delete this record?')) try { await deleteDoc(doc(db, 'userLeads', id)); } catch (e) { toast(e.message, true); } }
+    function drawChart() {
+        const counts = {}; S.leads.forEach(l => counts[l.theme] = (counts[l.theme] || 0) + 1);
+        const labels = Object.keys(counts), data = Object.values(counts);
+        if (S.chart) { S.chart.data.labels = labels; S.chart.data.datasets[0].data = data; S.chart.update(); return; }
+        S.chart = new Chart($('#leadsChart').getContext('2d'), { type: 'bar', data: { labels, datasets: [{ data, backgroundColor: '#d4af37', borderRadius: 12 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#888', precision: 0 }, grid: { color: 'rgba(255,255,255,.04)' } }, x: { grid: { display: false }, ticks: { color: '#888', font: { size: 9 } } } } } });
+    }
+    const chartPng = () => { if (!S.chart) return toast('No chart data yet', true); const a = document.createElement('a'); const c = document.createElement('canvas'); c.width = S.chart.canvas.width; c.height = S.chart.canvas.height; const x = c.getContext('2d'); x.fillStyle = '#0b0b0e'; x.fillRect(0, 0, c.width, c.height); x.drawImage(S.chart.canvas, 0, 0); c.toBlob(b => download(b, 'engagement-chart.png')); void a; };
+    function filteredLeads() {
+        const theme = $('#export-theme').value, ds = $('#export-date').value; let start, end;
+        if (ds) { start = new Date(ds + 'T00:00:00'); end = new Date(ds + 'T23:59:59.999'); }
+        return S.leads.filter(l => (!theme || l.theme === theme) && (!ds || (tsDate(l.timestamp) >= start && tsDate(l.timestamp) <= end)));
+    }
+    const leadRows = () => filteredLeads().map(l => ({ Name: l.name, Phone: l.phone, Theme: l.theme, Time: tsDate(l.timestamp).toLocaleString() }));
+    const exportLabel = () => `${$('#export-theme').value || 'All_Themes'}_${$('#export-date').value || 'All_Dates'}`;
+    function withRows(fn) { const r = leadRows(); if (!r.length) return toast('No records found for the selection.', true); fn(r); }
+    const exportCSV = () => withRows(rows => { const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`; const csv = '\uFEFF' + Object.keys(rows[0]).join(',') + '\r\n' + rows.map(r => Object.values(r).map(q).join(',')).join('\r\n'); download(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `${safeName(exportLabel())}.csv`); toast('CSV exported'); });
+    const exportXLSX = () => withRows(rows => { const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 30 }, { wch: 22 }]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Amens'); XLSX.writeFile(wb, `${safeName(exportLabel())}.xlsx`); toast('Excel exported'); });
+    const leadsDoc = rows => `<div class="doc-sec"><h2>The Living Word — Amen Report</h2><p style="font-size:9.5pt;color:#555;margin:0 0 4mm">${esc($('#export-theme').value || 'All themes')} · ${esc($('#export-date').value || 'All dates')} · ${rows.length} record${rows.length === 1 ? '' : 's'}</p><table class="doc-table"><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Theme</th><th>Time</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.Name)}</td><td>${esc(r.Phone)}</td><td>${esc(r.Theme)}</td><td>${esc(r.Time)}</td></tr>`).join('')}</tbody></table><div class="doc-foot">Generated ${esc(new Date().toLocaleString())}</div></div>`;
+    const exportLeadsPDF = () => withRows(async rows => { toast('Building PDF…'); try { download(await renderPDF(leadsDoc(rows)), `${safeName(exportLabel())}.pdf`); toast('PDF ready'); } catch (e) { toast('PDF failed: ' + e.message, true); } });
+    const printLeads = () => withRows(rows => printHTML(leadsDoc(rows)));
+    const copyLeads = () => withRows(rows => copyText(rows.map(r => r.Phone).join('\n'), `${rows.length} numbers copied`));
+    const exportThemes = () => { download(new Blob([JSON.stringify(S.themes.map(({ id, ...t }) => t), null, 2)], { type: 'application/json' }), `living-word-themes-${new Date().toISOString().slice(0, 10)}.json`); toast('Themes backed up'); };
+    $('#import-file').addEventListener('change', async e => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        try {
+            const arr = JSON.parse(await f.text()); if (!Array.isArray(arr)) throw new Error('File must contain a JSON array');
+            if (!confirm(`Import ${arr.length} themes as new entries?`)) return;
+            for (let i = 0; i < arr.length; i += 400) { const b = writeBatch(db); arr.slice(i, i + 400).forEach(t => { if (t.theme && Array.isArray(t.verses)) b.set(doc(collection(db, 'themes')), { theme: t.theme, image: t.image || '', verses: t.verses, timestamp: new Date() }); }); await b.commit(); }
+            toast('Import complete');
+        } catch (err) { toast('Import failed: ' + err.message, true, 5000); }
+    });
+    $('#paper-select').value = S.paper; $('#paper-select').addEventListener('change', e => { S.paper = e.target.value; store.set('lw_paper', S.paper); pageRule(); });
+
+    /* ---------- delegated actions ---------- */
+    const A = {
+        home: () => { showPage('user'); exitMeditation(); },
+        toggleAdmin, exit: () => exitMeditation(), prev: prevVerse, next: nextVerse,
+        openTheme: el => openMeditation(el.dataset.id), amenOpen, amenClose, amenSubmit, amenDone,
+        textUp: () => scaleBy(.1), textDown: () => scaleBy(-.1), fullscreen: toggleFS, micToggle, resetProgress,
+        shareTheme, shareVerse, verseCard, pdfTheme, printTheme, txtTheme,
+        copyThemeLink: () => S.theme && copyText(themeUrl(S.theme.id), 'Link copied'), copyVerse: () => S.theme && copyText(curVerseText(), 'Verse copied'),
+        showPass: () => { const i = $('#adm-pass'); i.type = i.type === 'password' ? 'text' : 'password'; },
+        logout: () => signOut(auth).then(() => location.reload()),
+        addVerse: () => addVerseField(), saveTheme, cancelEdit: () => setEditing(null),
+        editTheme: el => editTheme(el.dataset.id), dupTheme: el => dupTheme(el.dataset.id), delTheme: el => delTheme(el.dataset.id),
+        linkTheme: el => copyText(themeUrl(el.dataset.id), 'Theme link copied'), delLead: el => delLead(el.dataset.id),
+        fetchVerse: el => fetchVerse(el), rmVerse: el => el.closest('.verse-entry').remove(),
+        upVerse: el => { const e = el.closest('.verse-entry'); e.previousElementSibling && e.parentNode.insertBefore(e, e.previousElementSibling); },
+        downVerse: el => { const e = el.closest('.verse-entry'); e.nextElementSibling && e.parentNode.insertBefore(e.nextElementSibling, e); },
+        exportCSV, exportXLSX, exportLeadsPDF, printLeads, copyLeads, exportThemes, chartPng,
+        menu: el => { const m = $('#' + el.dataset.menu); const open = m.classList.contains('hidden'); $$('.menu-pop').forEach(x => x.classList.add('hidden')); m.classList.toggle('hidden', !open); }
+    };
+    document.addEventListener('click', e => {
+        const el = e.target.closest('[data-act]');
+        if (!e.target.closest('.menu-pop') && !(el && el.dataset.act === 'menu')) $$('.menu-pop').forEach(x => x.classList.add('hidden'));
+        if (!el) return; const fn = A[el.dataset.act]; if (fn) { if (el.closest('.menu-pop') && el.dataset.act !== 'menu') $$('.menu-pop').forEach(x => x.classList.add('hidden')); fn(el); }
+    });
+    document.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-act], [role="link"][data-act]')) { e.preventDefault(); e.target.click(); }
+        if (e.key === 'Escape') { $$('.menu-pop').forEach(x => x.classList.add('hidden')); if (!$('#modal-amen').classList.contains('hidden')) amenClose(); }
+    });
+
+    /* ---------- online status & init ---------- */
+    const syncOnline = () => document.body.classList.toggle('offline', !navigator.onLine);
+    window.addEventListener('online', () => { syncOnline(); toast('Back online'); }); window.addEventListener('offline', syncOnline); syncOnline();
+    pageRule(); applyScale(); initLibrary();
+</script>
 </body>
 </html>
